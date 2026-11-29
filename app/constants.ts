@@ -8,6 +8,8 @@ export const SET_FTP_PORT = 'SET_FTP_PORT' as const;
 export const SET_FTP_USER_NAME = 'SET_FTP_USER_NAME' as const;
 export const SET_FTP_PASSWORD = 'SET_FTP_PASSWORD' as const;
 export const SET_FTPS_ENABLED = 'SET_FTPS_ENABLED' as const;
+export const SET_FTPS_ALLOW_UNAUTHORIZED =
+  'SET_FTPS_ALLOW_UNAUTHORIZED' as const;
 
 export const SET_THEME_DARK = 'SET_THEME_DARK' as const;
 export const SET_THEME_LIGHT = 'SET_THEME_LIGHT' as const;

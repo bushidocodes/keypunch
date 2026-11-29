@@ -44,6 +44,14 @@ function mapDispatchToProps() {
 type Props = ReturnType<typeof mapStateToProps> &
   ReturnType<typeof mapDispatchToProps>;
 
+// Level 1 listings carry "N Spool Files". Level 2 does not, but an OUTPUT
+// job's spool can still be retrieved with RETR <jobID>.x.
+function canDownloadJob(job: JobEntry): boolean {
+  if (job.status.toUpperCase() === 'OUTPUT') return true;
+  const count = Number(job.numberOfSpoolFiles);
+  return job.numberOfSpoolFiles != null && !Number.isNaN(count) && count > 0;
+}
+
 function RefreshJobsButton() {
   return (
     <button
@@ -139,8 +147,7 @@ function Results(props: Props) {
             >
               Delete
             </button>
-            {activeJob.numberOfSpoolFiles &&
-            Number(activeJob.numberOfSpoolFiles) > 0 ? (
+            {canDownloadJob(activeJob) ? (
               <button
                 className="results-btn results-btn-download"
                 onClick={() => props.retrieveJob(activeJobID!)}

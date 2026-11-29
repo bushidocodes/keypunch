@@ -228,6 +228,39 @@ describe('Results', () => {
         screen.queryByRole('button', { name: /Download/i })
       ).not.toBeInTheDocument();
     });
+
+    it('offers Download for an OUTPUT job that has no spool count', () => {
+      // JESINTERFACELEVEL=2 has no "N Spool Files" column.
+      renderResults({
+        jobs: {
+          JOB01234: {
+            jobID: 'JOB01234',
+            owner: 'IBMUSER',
+            status: 'OUTPUT',
+            numberOfSpoolFiles: null,
+          },
+        },
+      });
+      expect(
+        screen.getByRole('button', { name: /Download/i })
+      ).toBeInTheDocument();
+    });
+
+    it('omits Download for an ACTIVE job that has no spool count', () => {
+      renderResults({
+        jobs: {
+          JOB01235: {
+            jobID: 'JOB01235',
+            owner: 'OTHERUSR',
+            status: 'ACTIVE',
+            numberOfSpoolFiles: null,
+          },
+        },
+      });
+      expect(
+        screen.queryByRole('button', { name: /Download/i })
+      ).not.toBeInTheDocument();
+    });
   });
 
   describe('refresh', () => {

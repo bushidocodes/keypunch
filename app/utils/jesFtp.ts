@@ -41,6 +41,7 @@ function getConfig(): FtpConfig {
     ftpPort: config.ftpPort,
     ftpUserName: config.ftpUserName,
     ftpsEnabled: config.ftpsEnabled,
+    ftpsAllowUnauthorized: config.ftpsAllowUnauthorized,
   };
 }
 
@@ -213,6 +214,9 @@ class JES {
     store.dispatch(setIsSubmitting(false));
     store.dispatch(setIsRetrieving(false));
     store.dispatch(setIsConnecting(false));
+    // The main process drops the socket on a command failure. Leave the
+    // status bar on CONNECT so the next action opens a new session.
+    store.dispatch(setIsConnected(false));
     const message = err instanceof Error ? err.message : String(err);
     store.dispatch(setErrorMessage(`JES error: ${message}`));
   }

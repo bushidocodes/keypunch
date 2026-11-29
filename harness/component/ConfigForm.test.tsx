@@ -132,6 +132,7 @@ describe('ConfigForm', () => {
           ftpPort: '21',
           ftpUserName: '',
           ftpPassword: '',
+          ftpsAllowUnauthorized: false,
         },
       });
       renderWithStore(<ConfigForm />, { store });
@@ -145,6 +146,30 @@ describe('ConfigForm', () => {
       expect(
         screen.queryByText(/requires TLS-enabled z\/OS FTP server/i)
       ).not.toBeInTheDocument();
+    });
+  });
+
+  describe('private CA checkbox', () => {
+    it('stays unchecked and warns that verification is disabled', () => {
+      renderWithStore(<ConfigForm />);
+      const checkbox = screen.getByRole('checkbox', {
+        name: /Trust private or self-signed certificates/i,
+      });
+      expect(checkbox).not.toBeChecked();
+      expect(
+        screen.getByText(/disables TLS certificate verification/i)
+      ).toBeInTheDocument();
+    });
+
+    it('opts in only when the user checks the box', () => {
+      const store = createTestStore();
+      renderWithStore(<ConfigForm />, { store });
+      fireEvent.click(
+        screen.getByRole('checkbox', {
+          name: /Trust private or self-signed certificates/i,
+        })
+      );
+      expect(store.getState().config.ftpsAllowUnauthorized).toBe(true);
     });
   });
 

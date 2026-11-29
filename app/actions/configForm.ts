@@ -2,6 +2,7 @@ import {
   SET_FTP_PASSWORD,
   SET_FTP_PORT,
   SET_FTP_USER_NAME,
+  SET_FTPS_ALLOW_UNAUTHORIZED,
   SET_FTPS_ENABLED,
   SET_HOST_NAME,
 } from '../constants';
@@ -31,9 +32,15 @@ export const setFtpsEnabled = (ftpsEnabled: boolean) => ({
   ftpsEnabled,
 });
 
+export const setFtpsAllowUnauthorized = (ftpsAllowUnauthorized: boolean) => ({
+  type: SET_FTPS_ALLOW_UNAUTHORIZED,
+  ftpsAllowUnauthorized,
+});
+
 export type ConfigFormAction =
   | ReturnType<typeof setHostName>
   | ReturnType<typeof setFtpPort>
   | ReturnType<typeof setFtpUserName>
   | ReturnType<typeof setFtpPassword>
-  | ReturnType<typeof setFtpsEnabled>;
+  | ReturnType<typeof setFtpsEnabled>
+  | ReturnType<typeof setFtpsAllowUnauthorized>;

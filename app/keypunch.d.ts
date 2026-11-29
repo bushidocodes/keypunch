@@ -20,6 +20,11 @@ export interface FtpConfig {
   ftpUserName: string;
   /** When true the FTP control connection is upgraded to TLS (AUTH TLS / explicit FTPS). */
   ftpsEnabled: boolean;
+  /**
+   * When true with ftpsEnabled, TLS certificate verification is turned off
+   * so a private or self-signed CA can be used. Off unless the user opts in.
+   */
+  ftpsAllowUnauthorized: boolean;
 }
 
 // Options for the generic yes/no confirm dialog.

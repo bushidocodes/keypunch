@@ -20,6 +20,8 @@ import { type Fixture, makeFixture } from './fixture';
 // Per-connection mutable protocol state.
 interface Conn {
   type: string;
+  /** Login directory reported by PWD. CWD back here; a literal `~` is rejected. */
+  home: string;
   cwd: string;
   filetype: string | null;
   currentDataset: string | null;
@@ -37,15 +39,20 @@ export interface MockJesServer {
   state(): Fixture;
   /** Stop listening. */
   close(): Promise<void>;
+  /** Control connections accepted since this server was created. */
+  connections(): number;
 }
 
 export function createMockJesServer(): MockJesServer {
   const ctx: { state: Fixture } = { state: makeFixture() };
+  let connections = 0;
 
   const server = net.createServer((socket) => {
+    connections += 1;
     socket.setEncoding('utf8');
     const conn: Conn = {
       type: 'A',
+      home: 'HOME',
       cwd: 'HOME',
       filetype: null,
       currentDataset: null,
@@ -191,8 +198,13 @@ export function createMockJesServer(): MockJesServer {
         case 'PWD':
           return send(`257 "${conn.cwd}" is working directory.`);
         case 'CWD': {
-          if (arg === '~' || arg === '') {
-            conn.cwd = 'HOME';
+          // `~` is a client shortcut. z/OS FTP receives it literally and
+          // answers 550, which used to strand the session inside a PDS.
+          if (arg === '~') {
+            return send('550 Directory ~ not found.');
+          }
+          if (arg === '' || arg === conn.home) {
+            conn.cwd = conn.home;
             conn.currentDataset = null;
           } else {
             conn.cwd = arg;
@@ -204,6 +216,17 @@ export function createMockJesServer(): MockJesServer {
           return openPasv();
         case 'LIST':
         case 'NLST': {
+          if (conn.currentDataset) {
+            const members = ctx.state.members[conn.currentDataset];
+            if (!members) {
+              if (conn.dataServer) conn.dataServer.close();
+              return send('550 Permission denied.');
+            }
+            if (members.length === 0) {
+              if (conn.dataServer) conn.dataServer.close();
+              return send('550 No members found.');
+            }
+          }
           send('150 Opening ASCII mode data connection for file list.');
           await sendOverData(listingFor().join('\r\n') + '\r\n');
           return send('226 Transfer complete.');
@@ -269,6 +292,9 @@ export function createMockJesServer(): MockJesServer {
     },
     close() {
       return new Promise<void>((resolve) => server.close(() => resolve()));
+    },
+    connections() {
+      return connections;
     },
   };
 }

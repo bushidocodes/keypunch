@@ -36,6 +36,28 @@ describe('parseJobs', () => {
     expect(() => parseJobs([])).toThrow(/Unable to retrieve jobs/);
     expect(() => parseJobs(null)).toThrow(/Unable to retrieve jobs/);
   });
+
+  it('parses a JESINTERFACELEVEL=2 listing and skips the JOBNAME header', () => {
+    const jobs = parseJobs([
+      'JOBNAME  JOBID    OWNER    STATUS CLASS',
+      'IBMUSER  JOB01234 IBMUSER  OUTPUT A        RC=0000',
+      'HELLOJOB JOB01235 OTHERUSR ACTIVE A',
+    ]);
+    expect(Object.keys(jobs)).toEqual(['JOB01234', 'JOB01235']);
+    expect(jobs.JOB01234).toMatchObject({
+      owner: 'IBMUSER',
+      status: 'OUTPUT',
+      jobID: 'JOB01234',
+      numberOfSpoolFiles: null,
+    });
+    expect(jobs.JOB01234.fullString).toContain('RC=0000');
+    expect(jobs.JOB01235).toMatchObject({
+      owner: 'OTHERUSR',
+      status: 'ACTIVE',
+      jobID: 'JOB01235',
+      numberOfSpoolFiles: null,
+    });
+  });
 });
 
 describe('parseDatasets', () => {
