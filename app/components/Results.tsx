@@ -44,6 +44,17 @@ function mapDispatchToProps() {
 type Props = ReturnType<typeof mapStateToProps> &
   ReturnType<typeof mapDispatchToProps>;
 
+function RefreshJobsButton() {
+  return (
+    <button
+      className="results-btn results-btn-refresh"
+      onClick={() => pollJobStatus()}
+    >
+      Refresh
+    </button>
+  );
+}
+
 // Plain two-pane list + detail layout (replaces react-desktop's
 // MasterDetailsView, whose React-15 reconciliation threw error #120 when the
 // job list grew). The left pane lists the JES queue; selecting a job shows its
@@ -66,7 +77,7 @@ function Results(props: Props) {
 
   if (jobIDs.length === 0) {
     return (
-      <div className="results">
+      <div className="results results-empty-pane">
         {props.isConnected ? (
           <p className="results-empty">
             Connected, but the Mainframe queue is empty
@@ -74,6 +85,7 @@ function Results(props: Props) {
         ) : (
           <p className="results-empty">Connect and Refresh to see results!</p>
         )}
+        <RefreshJobsButton />
       </div>
     );
   }
@@ -84,21 +96,24 @@ function Results(props: Props) {
 
   return (
     <div className="results">
-      <ul className="results-list">
-        {jobIDs.map((jobID) => (
-          <li
-            key={jobID}
-            className={
-              jobID === activeJobID
-                ? 'results-list-item results-list-item-active'
-                : 'results-list-item'
-            }
-            onClick={() => setSelectedJobID(jobID)}
-          >
-            {jobID}
-          </li>
-        ))}
-      </ul>
+      <div className="results-side">
+        <RefreshJobsButton />
+        <ul className="results-list">
+          {jobIDs.map((jobID) => (
+            <li
+              key={jobID}
+              className={
+                jobID === activeJobID
+                  ? 'results-list-item results-list-item-active'
+                  : 'results-list-item'
+              }
+              onClick={() => setSelectedJobID(jobID)}
+            >
+              {jobID}
+            </li>
+          ))}
+        </ul>
+      </div>
       <div className="results-detail">
         {activeJob && activeJob.results ? (
           <AceEditor

@@ -311,23 +311,46 @@ a:hover {
   height: 100%;
 }
 
+.results.results-empty-pane {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
 .results-empty {
   padding: 20px;
   color: white;
 }
 
-.results-list {
+/* body and .results-empty are white; the light content pane is white too. */
+.theme-light .results-empty {
+  color: #222222;
+}
+
+.results-side {
   flex: 0 0 160px;
-  margin: 0;
-  padding: 0;
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   background-color: #21252b;
   border-right: 1px solid #31363f;
 }
 
-.theme-light .results-list {
+.theme-light .results-side {
   background-color: #f0f0f0;
   border-right-color: #d8d8d8;
+}
+
+.results-list {
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  min-height: 0;
+}
+
+.results-side .results-btn-refresh {
+  flex: 0 0 auto;
+  margin: 8px;
 }
 
 .results-list-item {
@@ -372,6 +395,11 @@ a:hover {
   padding: 12px 20px;
 }
 
+/* Job ID, Owner, Status, and spool count inherit this. */
+.theme-light .results-properties {
+  color: #222222;
+}
+
 .results-properties p {
   font-size: 18px;
   margin: 6px 0;
@@ -392,4 +420,13 @@ a:hover {
 
 .results-btn-download {
   background-color: #2e9e44;
+}
+
+.results-btn-refresh {
+  background-color: #195dae;
+  color: white;
+}
+
+.results-empty-pane .results-btn-refresh {
+  margin-left: 20px;
 }
