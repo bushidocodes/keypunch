@@ -9,6 +9,9 @@
 //   • a job with downloaded results shows the AceEditor shim
 
 import { fireEvent, screen } from '@testing-library/react';
+import { readFileSync } from 'fs';
+import { dirname, resolve } from 'path';
+import { fileURLToPath } from 'url';
 import { describe, expect, it, vi } from 'vitest';
 import Results from '../../app/components/Results';
 import {
@@ -80,6 +83,67 @@ const JOB_BETA = {
 function renderResults(stateOverrides: PreloadedTestState = {}) {
   const store = createTestStore(stateOverrides);
   return { ...renderWithStore(<Results />, { store }), store };
+}
+
+// The real stylesheet. Light theme paints `.app-content` white, while `body`
+// and `.results-empty` set white text, so the empty state and job properties
+// disappear. Loading the file (instead of re-stating the rules) keeps this
+// check tied to the CSS users actually get.
+const APP_GLOBAL_CSS = readFileSync(
+  resolve(dirname(fileURLToPath(import.meta.url)), '../../app/app.global.css'),
+  'utf8'
+);
+
+function installAppStyles() {
+  if (document.head.querySelector('style[data-app-global-css]')) return;
+  const style = document.createElement('style');
+  style.setAttribute('data-app-global-css', 'true');
+  style.textContent = APP_GLOBAL_CSS;
+  document.head.appendChild(style);
+}
+
+function srgbLuminance(color: string): number {
+  const match = color.match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i);
+  if (!match) {
+    throw new Error(`Could not parse computed color "${color}"`);
+  }
+  const linear = [match[1], match[2], match[3]].map((channel) => {
+    const value = Number(channel) / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+}
+
+function contrastRatio(foreground: string, background: string): number {
+  const fg = srgbLuminance(foreground);
+  const bg = srgbLuminance(background);
+  const lighter = Math.max(fg, bg);
+  const darker = Math.min(fg, bg);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+function requireEl(container: HTMLElement, selector: string): Element {
+  const el = container.querySelector(selector);
+  if (!el) throw new Error(`Missing ${selector}`);
+  return el;
+}
+
+// Theme class lives on `.app-root` in the real shell. Wrap the same way so
+// `.theme-light` rules apply to the rendered Results markup.
+function renderThemedResults(
+  theme: 'light' | 'dark',
+  stateOverrides: PreloadedTestState = {}
+) {
+  installAppStyles();
+  const store = createTestStore(stateOverrides);
+  const ui = (
+    <div className={`app-root theme-${theme}`}>
+      <main className="app-content">
+        <Results />
+      </main>
+    </div>
+  );
+  return renderWithStore(ui, { store });
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -177,6 +241,42 @@ describe('Results', () => {
       ) as HTMLTextAreaElement;
       expect(editor).toBeInTheDocument();
       expect(editor.value).toContain('HELLO MAINFRAME');
+    });
+  });
+
+  describe('light theme contrast', () => {
+    // WCAG AA for normal text. White-on-white is 1:1 and fails this.
+    const MIN_CONTRAST = 4.5;
+
+    it('keeps the empty state readable on the white content pane', () => {
+      const { container } = renderThemedResults('light');
+      const pane = requireEl(container, '.app-content');
+      const empty = requireEl(container, '.results-empty');
+      const background = getComputedStyle(pane).backgroundColor;
+      const text = getComputedStyle(empty).color;
+
+      expect(srgbLuminance(background)).toBeGreaterThan(0.8);
+      expect(contrastRatio(text, background)).toBeGreaterThanOrEqual(
+        MIN_CONTRAST
+      );
+    });
+
+    it('keeps job properties readable on the white content pane', () => {
+      const { container } = renderThemedResults('light', {
+        jobs: { [JOB_ALPHA.jobID]: JOB_ALPHA },
+      });
+      const pane = requireEl(container, '.app-content');
+      const jobId = requireEl(container, '.results-properties p');
+      const background = getComputedStyle(pane).backgroundColor;
+      const text = getComputedStyle(jobId).color;
+
+      expect(contrastRatio(text, background)).toBeGreaterThanOrEqual(
+        MIN_CONTRAST
+      );
+      expect(screen.getByText(/Job ID:.*JOB00001/)).toBeInTheDocument();
+      expect(screen.getByText(/Owner:.*IBMUSER/)).toBeInTheDocument();
+      expect(screen.getByText(/Status:.*OUTPUT/)).toBeInTheDocument();
+      expect(screen.getByText(/# Files:.*3/)).toBeInTheDocument();
     });
   });
 });

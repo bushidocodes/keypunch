@@ -316,6 +316,11 @@ a:hover {
   color: white;
 }
 
+/* body and .results-empty are white; the light content pane is white too. */
+.theme-light .results-empty {
+  color: #222222;
+}
+
 .results-list {
   flex: 0 0 160px;
   margin: 0;
@@ -370,6 +375,11 @@ a:hover {
   display: flex;
   flex-direction: column;
   padding: 12px 20px;
+}
+
+/* Job ID, Owner, Status, and spool count inherit this. */
+.theme-light .results-properties {
+  color: #222222;
 }
 
 .results-properties p {
