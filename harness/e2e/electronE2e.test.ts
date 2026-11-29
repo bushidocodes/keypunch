@@ -13,6 +13,8 @@
 //   -> Results pane (useEffect=pollJobStatus): the seeded JES queue renders,
 //      and the job IDs (JOB00045 / JOB00046) appear in the Results DOM directly
 //   -> Submit ("LOAD"): the job is really STORed to the mainframe
+//   -> Results: JOB00100 appears in the list; opening it downloads and
+//      renders the spool the mock stored for that job
 //   -> Disconnect (INTERRUPT): connection indicator clears.
 //
 // Phase 4 note: react-desktop is gone. The Results pane is now a plain
@@ -176,6 +178,27 @@ test('core user journey end to end', async () => {
     .poll(() => Object.keys(srv.state().jobs).length, { timeout: 15000 })
     .toBeGreaterThan(2);
   expect(Object.keys(srv.state().jobs)).toContain('JOB00100'); // first submitted job
+  // STOR records the submitted job as OUTPUT and keeps its spool text.
+  expect(srv.state().jobs.JOB00100).toContain('OUTPUT');
+  expect(srv.state().jobOutputs.JOB00100).toContain('SUBMITTED JOB JOB00100');
+
+  // Results stays mounted across LOAD. Submit re-reads the queue, so the new
+  // job shows up in the pane.
+  await expect(win.getByText('JOB00100', { exact: true })).toBeVisible();
+  await expect(win.getByText('JOB00045', { exact: true })).toBeVisible();
+  await expect(win.getByText('JOB00046', { exact: true })).toBeVisible();
+
+  // Open the submitted job and download its spool. The confirm dialog is the
+  // same stubbed message box as submit.
+  await win.getByText('JOB00100', { exact: true }).click();
+  await expect(win.getByText('Job ID: JOB00100')).toBeVisible();
+  await expect(win.getByText('Status: OUTPUT')).toBeVisible();
+  await expect(win.getByText('# Files: 1')).toBeVisible();
+  await win.getByRole('button', { name: 'Download' }).click();
+  await expect(win.locator('.ace_content')).toContainText(
+    'SUBMITTED JOB JOB00100'
+  );
+  await expect(win.locator('.ace_content')).toContainText('COND CODE 0000');
 
   // --- Disconnect (INTERRUPT): connection tears down, button flips to CONNECT. ---
   const interrupt = win.getByText('INTERRUPT', { exact: true });
