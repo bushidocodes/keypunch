@@ -11,8 +11,11 @@ catalog:
   react-dom: ^19.3.1
 
 allowBuilds:
-  electron-winstaller: true
+  electron: true
   esbuild: true
+  electron-winstaller: true
+  # e2e drives Electron, not Playwright's browsers.
+  playwright: false
 
 # Floors for transitive packages with open Dependabot alerts. esbuild and tar
 # stay where they are; minimatch 9/10 stay put because the fix is 11.0.1.
