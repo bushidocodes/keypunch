@@ -6,8 +6,9 @@
 // store. `jesFtp.js` now imports these so there is a single source of truth.
 //
 // The mainframe returns space-delimited rows; the first row of a dataset/member
-// listing is a header that must be dropped. The JES job queue has no header but
-// emits informational strings (e.g. an empty-queue message) that are not jobs.
+// listing is a header that must be dropped. A JESINTERFACELEVEL=1 job queue has
+// no header. Level 2 starts with a JOBNAME/JOBID/OWNER/STATUS header. Both emit
+// informational strings (e.g. an empty-queue message) that are not jobs.
 
 // A single job parsed out of the JES held-queue listing.
 export interface Job {
@@ -71,6 +72,25 @@ export const NO_JOBS_MESSAGE = 'No jobs found on Held queue';
 // job ID. Throws when the queue could not be read at all (mirrors the original
 // behaviour, which treated an empty array as an error). Returns {} for the
 // known empty-queue informational message.
+//
+// Level 1 rows are `owner jobID status [n Spool Files]`.
+// Level 2 rows are `jobname jobID owner status class ...` under a header:
+//   JOBNAME  JOBID    OWNER    STATUS CLASS
+const JES_LEVEL2_HEADER = /^JOBNAME\s+JOBID\s+OWNER\s+STATUS\b/i;
+
+function spoolFileCount(
+  line: string,
+  columns: string[],
+  level2: boolean
+): string | null {
+  if (level2) {
+    const match = /(\d+)\s+spool files/i.exec(line);
+    return match?.[1] ?? null;
+  }
+  if (!line.includes('Spool Files')) return null;
+  return columns[3] ?? null;
+}
+
 export function parseJobs(results: string[] | null | undefined): JobMap {
   if (!results || results.length === 0) {
     throw new Error('Unable to retrieve jobs from the mainframe JES Queue.');
@@ -78,20 +98,22 @@ export function parseJobs(results: string[] | null | undefined): JobMap {
   if (results[0] === NO_JOBS_MESSAGE) {
     return {};
   }
+  const firstLine = results[0] ?? '';
+  const level2 = JES_LEVEL2_HEADER.test(firstLine.trim());
+  const rows = level2 ? results.slice(1) : results;
   const jobs: JobMap = {};
-  results.forEach((job) => {
-    const jobSplit = job.trim().split(/ +/);
+  for (const job of rows) {
+    const trimmed = job.trim();
+    const jobSplit = trimmed.split(/ +/);
     const jobID = jobSplit[1] ?? '';
     jobs[jobID] = {
-      owner: jobSplit[0] ?? '',
-      status: jobSplit[2] ?? '',
-      numberOfSpoolFiles: job.includes('Spool Files')
-        ? (jobSplit[3] ?? null)
-        : null,
+      owner: level2 ? (jobSplit[2] ?? '') : (jobSplit[0] ?? ''),
+      status: level2 ? (jobSplit[3] ?? '') : (jobSplit[2] ?? ''),
+      numberOfSpoolFiles: spoolFileCount(trimmed, jobSplit, level2),
       jobID,
-      fullString: job.trim(),
+      fullString: trimmed,
     };
-  });
+  }
   return jobs;
 }
 

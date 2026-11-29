@@ -3,6 +3,7 @@ import {
   SET_FTP_PASSWORD,
   SET_FTP_PORT,
   SET_FTP_USER_NAME,
+  SET_FTPS_ALLOW_UNAUTHORIZED,
   SET_FTPS_ENABLED,
   SET_HOST_NAME,
 } from '../constants';
@@ -18,6 +19,11 @@ export interface ConfigState {
   ftpPassword: string;
   /** When true, the FTP connection uses explicit FTPS (AUTH TLS). */
   ftpsEnabled: boolean;
+  /**
+   * When true with ftpsEnabled, skip TLS certificate verification.
+   * Stays false unless the user opts in.
+   */
+  ftpsAllowUnauthorized: boolean;
 }
 
 const initialConfigState: ConfigState = {
@@ -26,6 +32,7 @@ const initialConfigState: ConfigState = {
   ftpUserName: '',
   ftpPassword: '',
   ftpsEnabled: false,
+  ftpsAllowUnauthorized: false,
 };
 
 export default function config(
@@ -49,6 +56,9 @@ export default function config(
       break;
     case SET_FTPS_ENABLED:
       newState.ftpsEnabled = action.ftpsEnabled;
+      break;
+    case SET_FTPS_ALLOW_UNAUTHORIZED:
+      newState.ftpsAllowUnauthorized = action.ftpsAllowUnauthorized;
       break;
     default:
       return state;

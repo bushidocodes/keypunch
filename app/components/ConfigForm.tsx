@@ -3,6 +3,7 @@ import { connect } from 'react-redux';
 import {
   setFtpPassword,
   setFtpPort,
+  setFtpsAllowUnauthorized,
   setFtpsEnabled,
   setFtpUserName,
   setHostName,
@@ -18,6 +19,7 @@ function mapStateToProps(state: RootState) {
     ftpUserName: state.config.ftpUserName,
     ftpPassword: state.config.ftpPassword,
     ftpsEnabled: state.config.ftpsEnabled,
+    ftpsAllowUnauthorized: state.config.ftpsAllowUnauthorized,
     theme: state.uiStyle.theme,
   };
 }
@@ -32,6 +34,8 @@ function mapDispatchToProps(dispatch: AppDispatch) {
       dispatch(setFtpPassword(ftpPassword)),
     setFtpsEnabled: (ftpsEnabled: boolean) =>
       dispatch(setFtpsEnabled(ftpsEnabled)),
+    setFtpsAllowUnauthorized: (ftpsAllowUnauthorized: boolean) =>
+      dispatch(setFtpsAllowUnauthorized(ftpsAllowUnauthorized)),
     setThemeDark: () => dispatch(setThemeDark()),
     setThemeLight: () => dispatch(setThemeLight()),
   };
@@ -111,6 +115,17 @@ function ConfigForm(props: Props) {
             (requires TLS-enabled z/OS FTP server)
           </span>
         )}
+      </label>
+      <label className="config-radio" style={{ color: labelColor }}>
+        <input
+          type="checkbox"
+          checked={props.ftpsAllowUnauthorized}
+          onChange={(evt) => props.setFtpsAllowUnauthorized(evt.target.checked)}
+        />{' '}
+        Trust private or self-signed certificates
+        <span style={{ marginLeft: '6px', fontSize: '0.85em', opacity: 0.7 }}>
+          (disables TLS certificate verification)
+        </span>
       </label>
       <label className="config-label" style={{ color: labelColor }}>
         Theme

@@ -7,8 +7,12 @@
 // sets it on failure (PR #60 — "Clear JES error message on successful ops").
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  setFtpsAllowUnauthorized,
+  setFtpsEnabled,
+} from '../../app/actions/configForm';
 import { refreshJobs } from '../../app/actions/jobs';
-import { setErrorMessage } from '../../app/actions/results';
+import { setErrorMessage, setIsConnected } from '../../app/actions/results';
 import { parseJobs } from '../../app/utils/jesParse';
 
 // Build a controlled Redux store that jesFtp.ts's `import { store }` resolves
@@ -135,11 +139,14 @@ describe('jesFtp — errorMessage set on failure', () => {
   });
 
   it('pollJobStatus() sets errorMessage when the bridge throws', async () => {
+    store.dispatch(setIsConnected(true));
     vi.mocked(window.keypunch.jes.pollJobs).mockRejectedValueOnce(
       new Error('timeout')
     );
     await jes.pollJobStatus();
     expect(errorMessage()).toMatch(/JES error:.*timeout/);
+    // A failed poll used to leave the status bar on INTERRUPT.
+    expect(store.getState().results.isConnected).toBe(false);
   });
 
   it('submitJob() sets errorMessage when the bridge throws', async () => {
@@ -245,6 +252,29 @@ describe('jesFtp — submit and delete refresh the job list', () => {
 });
 
 // ── Probe: failure does NOT clear a prior error ───────────────────────────────
+
+describe('jesFtp — FTPS config is sent with each call', () => {
+  it('includes the private-CA opt-in and leaves it off by default', async () => {
+    vi.mocked(window.keypunch.jes.pollJobs).mockResolvedValue(EMPTY_JES_QUEUE);
+    await jes.pollJobStatus();
+    expect(window.keypunch.jes.pollJobs).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ftpsEnabled: false,
+        ftpsAllowUnauthorized: false,
+      })
+    );
+
+    store.dispatch(setFtpsEnabled(true));
+    store.dispatch(setFtpsAllowUnauthorized(true));
+    await jes.pollJobStatus();
+    expect(window.keypunch.jes.pollJobs).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        ftpsEnabled: true,
+        ftpsAllowUnauthorized: true,
+      })
+    );
+  });
+});
 
 describe('jesFtp — failure preserves prior error context', () => {
   it('a failed op overwrites (not clears) the previous error', async () => {

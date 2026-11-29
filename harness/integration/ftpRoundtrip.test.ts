@@ -114,16 +114,18 @@ describe('mock JES FTP round-trip', () => {
     ]);
 
     // --- Explorer: list members of a PDS ---
+    // z/OS rejects a literal `~`. Return via the path PWD reported at login.
+    const home = await client.pwd();
     await client.cd('IBMUSER.SOURCE');
     const members = parseMembers(await rawList(client), 'IBMUSER.SOURCE');
     expect(members.map((m) => m.name)).toEqual(['HELLO', 'COBOL1']);
-    await client.cd('~');
+    await client.cd(home);
 
     // --- Explorer: open a member into the editor (RETR <member>) ---
     await client.cd('IBMUSER.SOURCE');
     const memberSrc = await downloadToString(client, 'HELLO');
     expect(memberSrc).toMatch(/PROGRAM-ID\. HELLO\./);
-    await client.cd('~');
+    await client.cd(home);
 
     client.close();
   });
@@ -136,6 +138,15 @@ describe('mock JES FTP round-trip', () => {
     // JOB00100 from the previous test must NOT be present after reseed.
     expect(Object.keys(jobs).sort()).toEqual(['JOB00045', 'JOB00046']);
     client.close();
+  });
+
+  it('rejects a literal CWD ~ the way z/OS FTP does', async () => {
+    const client = await connect();
+    try {
+      await expect(client.cd('~')).rejects.toThrow(/~/);
+    } finally {
+      client.close();
+    }
   });
 
   it('reports the empty-queue informational message as zero jobs', async () => {

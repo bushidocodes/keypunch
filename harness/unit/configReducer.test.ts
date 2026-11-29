@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   setFtpPassword,
   setFtpPort,
+  setFtpsAllowUnauthorized,
   setFtpsEnabled,
   setFtpUserName,
   setHostName,
@@ -23,6 +24,7 @@ describe('config reducer', () => {
       ftpUserName: '',
       ftpPassword: '',
       ftpsEnabled: false,
+      ftpsAllowUnauthorized: false,
     });
   });
 
@@ -53,6 +55,14 @@ describe('config reducer', () => {
     expect(start.ftpsEnabled).toBe(false);
     const next = reducer(start, setFtpsEnabled(true));
     expect(next.ftpsEnabled).toBe(true);
+  });
+
+  it('leaves private-CA trust off until the user opts in', () => {
+    const start = reducer(undefined, { type: '@@INIT' });
+    expect(start.ftpsAllowUnauthorized).toBe(false);
+    const next = reducer(start, setFtpsAllowUnauthorized(true));
+    expect(next.ftpsAllowUnauthorized).toBe(true);
+    expect(start.ftpsAllowUnauthorized).toBe(false);
   });
 
   it('returns the same state reference for unknown actions', () => {
