@@ -6,7 +6,21 @@ import { setEditorContent, setEditorPath } from '../actions/editor';
 import { store } from '../index';
 import jes from './jesFtp';
 
+// New File and Open replace the buffer immediately. Ask first when it
+// already holds something, using the same confirm dialog as job actions.
+async function confirmReplaceBuffer(): Promise<boolean> {
+  const content = store.getState().editor.editorContent;
+  if (!content) return true;
+  return window.keypunch.confirm({
+    buttons: ['Cancel', 'Replace'],
+    title: 'Replace editor contents',
+    message:
+      'The editor is not empty. Replacing it will discard the current buffer.',
+  });
+}
+
 export async function openFilePicker(): Promise<void> {
+  if (!(await confirmReplaceBuffer())) return;
   const result = await window.keypunch.openFile();
   if (result) {
     store.dispatch(setEditorContent(result.content));
@@ -14,7 +28,8 @@ export async function openFilePicker(): Promise<void> {
   }
 }
 
-export function newFile(): void {
+export async function newFile(): Promise<void> {
+  if (!(await confirmReplaceBuffer())) return;
   store.dispatch(setEditorContent(''));
   store.dispatch(setEditorPath(''));
 }

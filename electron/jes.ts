@@ -1,13 +1,15 @@
 // FTP/JES client used by the Electron main process.
 //
 // Each high-level op runs the full command chain and returns raw results
-// (LIST -> string[], RETR -> string) or throws. Parsing stays in the renderer
-// (app/utils/jesParse.ts). Public methods are called through the serial IPC
+// (LIST -> string[], RETR -> string) or throws. The renderer still parses
+// those rows for the UI. The dataset member walk uses parseDatasets so its
+// keys match the tree. Public methods are called through the serial IPC
 // queue in main.ts, so only one operation runs at a time.
 
 import { type AccessOptions, Client, type FileInfo } from 'basic-ftp';
 import { PassThrough, Writable } from 'stream';
 import type { FtpConfig } from '../app/keypunch';
+import { parseDatasets } from '../app/utils/jesParse';
 
 // Identity of the socket we opened. Host, port, user, and TLS settings are
 // applied only by access(), so a later change has to open a new socket.
@@ -22,6 +24,20 @@ interface FtpSessionKey {
 // z/OS answers this when a PDS has nothing in it. Other 550s (permission,
 // missing dataset) are real failures and must not be reported as "no members".
 const EMPTY_MEMBER_LIST = /no members found/i;
+
+// basic-ftp's own default is also 30s. Pass it explicitly so a stalled LIST
+// on the shared queue cannot leave the status lights blinking until restart.
+export const FTP_TIMEOUT_MS = 30_000;
+
+export function createFtpClient(): Client {
+  return new Client(FTP_TIMEOUT_MS);
+}
+
+function isUnlistedVolume(volume: string): boolean {
+  // Migrated and VSAM entries are not partitioned datasets. CWD into them
+  // fails the whole listing (and a migrated CWD can recall the dataset).
+  return /^migrated$/i.test(volume) || volume === '*VSAM*';
+}
 
 export function ftpAccessOptions(
   config: FtpConfig,
@@ -81,7 +97,7 @@ export class JES {
   private _homePath: string | null = null;
 
   constructor() {
-    this.ftp = new Client();
+    this.ftp = createFtpClient();
   }
 
   private _dropClient(): void {
@@ -90,7 +106,7 @@ export class JES {
     } catch {
       /* socket already gone */
     }
-    this.ftp = new Client();
+    this.ftp = createFtpClient();
     this._session = null;
     this._homePath = null;
   }
@@ -111,7 +127,7 @@ export class JES {
     if (!this.ftp.closed && sameSession(this._session, next)) return;
 
     if (!this.ftp.closed) this.ftp.close();
-    this.ftp = new Client();
+    this.ftp = createFtpClient();
     this._session = null;
     this._homePath = null;
     await this.ftp.access(
@@ -291,16 +307,17 @@ export class JES {
 
       const datasetRows = await this._rawList();
 
-      // Extract the dsname from each row (10th space-separated column, matching
-      // the parseDatasets column order in jesParse.ts). Slice off the header row.
-      const dsnames = datasetRows
-        .slice(1)
-        .map((row) => row.trim().split(/\s+/)[9] ?? '')
-        .filter(Boolean);
-
+      // Same names the tree will show. A migrated or *VSAM* row does not
+      // have the dsname in whitespace column 9.
+      const datasets =
+        datasetRows.length === 0 ? [] : parseDatasets(datasetRows);
       const memberRowsByDs: Record<string, string[]> = {};
-      for (const dsname of dsnames) {
-        memberRowsByDs[dsname] = await this._listMembersOf(dsname);
+      for (const dataset of datasets) {
+        const dsname = dataset.attributes.dsname;
+        if (!dsname) continue;
+        memberRowsByDs[dsname] = isUnlistedVolume(dataset.attributes.volume)
+          ? []
+          : await this._listMembersOf(dsname);
       }
 
       return { datasetRows, memberRowsByDs };

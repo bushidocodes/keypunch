@@ -34,6 +34,8 @@ export default function AceEditor({
   useEffect(() => {
     if (!containerRef.current) return;
     const editor = ace.edit(containerRef.current);
+    // COBOL mode would start a blob worker, which the page CSP rejects.
+    editor.session.setUseWorker(false);
     editorRef.current = editor;
     editor.on('change', () => {
       onChangeRef.current?.(editor.getValue());

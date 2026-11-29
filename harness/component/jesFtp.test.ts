@@ -287,3 +287,24 @@ describe('jesFtp — failure preserves prior error context', () => {
     expect(errorMessage()).not.toBe('');
   });
 });
+
+describe('jesFtp — DISC indicator', () => {
+  it('leaves DISC lit after a successful disconnect', async () => {
+    await jes.disconnect();
+    const { results } = store.getState();
+    expect(results.isDisconnected).toBe(true);
+    expect(results.isDisconnecting).toBe(false);
+    expect(results.isConnected).toBe(false);
+  });
+
+  it('does not light DISC when disconnect fails', async () => {
+    vi.mocked(window.keypunch.jes.disconnect).mockRejectedValueOnce(
+      new Error('reset failed')
+    );
+    await jes.disconnect();
+    const { results } = store.getState();
+    expect(results.isDisconnected).toBe(false);
+    expect(results.isDisconnecting).toBe(false);
+    expect(errorMessage()).toMatch(/reset failed/);
+  });
+});

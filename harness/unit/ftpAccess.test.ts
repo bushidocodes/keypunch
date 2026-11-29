@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FtpConfig } from '../../app/keypunch';
-import { ftpAccessOptions } from '../../electron/jes';
+import { createFtpClient, ftpAccessOptions } from '../../electron/jes';
 
 function config(overrides: Partial<FtpConfig> = {}): FtpConfig {
   return {
@@ -46,5 +46,13 @@ describe('ftpAccessOptions', () => {
     );
     expect(plain.secure).toBe(false);
     expect(plain.secureOptions).toBeUndefined();
+  });
+});
+
+describe('FTP client timeout', () => {
+  it('gives every client a 30 second timeout', () => {
+    const client = createFtpClient();
+    expect(client.ftp.timeout).toBe(30_000);
+    client.close();
   });
 });

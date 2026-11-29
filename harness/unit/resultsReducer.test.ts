@@ -1,10 +1,9 @@
 import type { Reducer } from '@reduxjs/toolkit';
 import { describe, expect, it } from 'vitest';
 import {
-  setCurrentStep,
   setIsConnected,
   setIsConnecting,
-  setResultsContent,
+  setIsDisconnected,
 } from '../../app/actions/results';
 import resultsReducer from '../../app/reducers/results';
 
@@ -14,9 +13,9 @@ describe('results reducer', () => {
   it('has the expected initial state', () => {
     const state = reducer(undefined, { type: '@@INIT' });
     expect(state).toMatchObject({
-      resultsContent: 'Not yet submitted to mainframe',
       isConnected: false,
       isConnecting: false,
+      isDisconnected: false,
       isSubmitting: false,
       isRetrieving: false,
     });
@@ -31,12 +30,11 @@ describe('results reducer', () => {
     expect(start.isConnected).toBe(false);
   });
 
-  it('sets results content and current step', () => {
-    let state = reducer(undefined, { type: '@@INIT' });
-    state = reducer(state, setResultsContent('JES output here'));
-    state = reducer(state, setCurrentStep('retrieve'));
-    expect(state.resultsContent).toBe('JES output here');
-    expect(state.currentStep).toBe('retrieve');
+  it('turns the disconnected flag on without mutating prior state', () => {
+    const start = reducer(undefined, { type: '@@INIT' });
+    const next = reducer(start, setIsDisconnected(true));
+    expect(next.isDisconnected).toBe(true);
+    expect(start.isDisconnected).toBe(false);
   });
 
   it('returns the same state reference for unknown actions', () => {

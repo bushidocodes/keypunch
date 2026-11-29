@@ -22,7 +22,7 @@ function mapDispatchToProps() {
       const confirmed = await window.keypunch.confirm({
         buttons: ['Cancel', 'Delete'],
         title: 'Confirm deletion',
-        message: `Are you sure that you want to delete ${jobID} from the mainframes job entry subsystem?. This is irreversible.`,
+        message: `Are you sure that you want to delete ${jobID} from the mainframe's job entry subsystem? This is irreversible.`,
       });
       if (confirmed) {
         jes.deleteJob(jobID);

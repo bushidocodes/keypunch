@@ -1,5 +1,4 @@
 import {
-  SET_CURRENT_STEP,
   SET_ERROR_MESSAGE,
   SET_IS_CONNECTED,
   SET_IS_CONNECTING,
@@ -9,22 +8,8 @@ import {
   SET_IS_RETRIEVING,
   SET_IS_SUBMITTED,
   SET_IS_SUBMITTING,
-  SET_JOB_STATUS,
-  SET_RESULTS_CONTENT,
 } from '../constants';
 
-export const setResultsContent = (resultsContent: string) => ({
-  type: SET_RESULTS_CONTENT,
-  resultsContent,
-});
-export const setJobStatus = (jobStatus: string) => ({
-  type: SET_JOB_STATUS,
-  jobStatus,
-});
-export const setCurrentStep = (currentStep: string) => ({
-  type: SET_CURRENT_STEP,
-  currentStep,
-});
 export const setIsConnected = (isConnected: boolean) => ({
   type: SET_IS_CONNECTED,
   isConnected,
@@ -63,9 +48,6 @@ export const setErrorMessage = (errorMessage: string) => ({
 });
 
 export type ResultsAction =
-  | ReturnType<typeof setResultsContent>
-  | ReturnType<typeof setJobStatus>
-  | ReturnType<typeof setCurrentStep>
   | ReturnType<typeof setIsConnected>
   | ReturnType<typeof setIsConnecting>
   | ReturnType<typeof setIsSubmitted>

@@ -1,6 +1,5 @@
 import type { ResultsAction } from '../actions/results';
 import {
-  SET_CURRENT_STEP,
   SET_ERROR_MESSAGE,
   SET_IS_CONNECTED,
   SET_IS_CONNECTING,
@@ -10,15 +9,9 @@ import {
   SET_IS_RETRIEVING,
   SET_IS_SUBMITTED,
   SET_IS_SUBMITTING,
-  SET_JOB_STATUS,
-  SET_RESULTS_CONTENT,
 } from '../constants';
 
 export interface ResultsState {
-  resultsContent: string;
-  jobStatus: string;
-  /** One of: connect | submit | retrieve | disconnect — or empty. */
-  currentStep: string;
   isConnected: boolean;
   isConnecting: boolean;
   isSubmitted: boolean;
@@ -32,9 +25,6 @@ export interface ResultsState {
 }
 
 const initialResultsState: ResultsState = {
-  resultsContent: 'Not yet submitted to mainframe',
-  jobStatus: '',
-  currentStep: '',
   isConnected: false,
   isConnecting: false,
   isSubmitted: false,
@@ -53,15 +43,6 @@ export default function results(
   const newState = { ...state };
 
   switch (action.type) {
-    case SET_RESULTS_CONTENT:
-      newState.resultsContent = action.resultsContent;
-      break;
-    case SET_JOB_STATUS:
-      newState.jobStatus = action.jobStatus;
-      break;
-    case SET_CURRENT_STEP:
-      newState.currentStep = action.currentStep;
-      break;
     case SET_IS_CONNECTED:
       newState.isConnected = action.isConnected;
       break;

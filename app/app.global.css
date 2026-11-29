@@ -238,6 +238,14 @@ a:hover {
   font-size: 14px;
 }
 
+.config-hint {
+  margin: 2px 0 4px;
+  max-width: 280px;
+  font-size: 0.85em;
+  text-align: center;
+  opacity: 0.75;
+}
+
 /* ------------------------------------------------------------------ */
 /* Explorer: dataset tree (left) + read-only editor (right).          */
 /* ------------------------------------------------------------------ */

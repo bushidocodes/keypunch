@@ -1,8 +1,8 @@
 // Standalone launcher for the mock z/OS FTP/JES server, for manual GUI smoke
 // testing. Start this, then point Keypunch's Config pane at the printed host/port.
 //
-//   npm run mock        # in harness/  (default port 2121)
-//   MOCK_PORT=2100 npm run mock
+//   pnpm mock           # in harness/  (default port 2121)
+//   MOCK_PORT=2100 pnpm mock
 
 import { createMockJesServer } from './mock-server';
 

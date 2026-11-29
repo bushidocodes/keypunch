@@ -2,7 +2,7 @@
 //
 // The ONLY bridge between the locked-down renderer and the main process. It
 // exposes a small, explicit `window.keypunch` API via contextBridge; the
-// renderer has no direct access to Node, `fs`, `promise-ftp`, `dialog`, or
+// renderer has no direct access to Node, `fs`, `dialog`, or
 // `ipcRenderer`. Every method here is a thin wrapper over an ipcMain.handle
 // channel in main.ts.
 

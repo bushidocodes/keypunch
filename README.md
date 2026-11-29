@@ -17,16 +17,16 @@ While this is a work in progress focused on delivering an initial MVP, this app 
 
 ## Toolchain (modernized)
 
-Keypunch builds with **electron-vite** (Vite 7) on a current Node LTS, runs on **Electron 42**,
+Keypunch builds with **electron-vite** (Vite 8) on a current Node LTS, runs on **Electron 43**,
 and uses the secure renderer model: `contextIsolation: true`, `nodeIntegration: false`, and a
 **preload** bridge (`window.keypunch`). All Node-side work — filesystem dialogs and the z/OS
-FTP/JES traffic (`promise-ftp`) — runs in the **main** process behind IPC; the renderer only
+FTP/JES traffic (`basic-ftp`) — runs in the **main** process behind IPC; the renderer only
 parses results. No `.node-version` pin, no `--openssl-legacy-provider`, one `package.json`,
 one lockfile.
 
 ## Install & run
 
-Requires a current Node LTS (developed/verified on Node 24).
+Requires Node 22 (the version CI uses).
 
 ```bash
 pnpm install       # installs deps + downloads the Electron binary
@@ -44,9 +44,9 @@ Notes:
 * The app renders fully offline; **SUBMIT/LOAD require a z/OS FTP endpoint** configured in the
   Config pane. The [verification harness](harness/) ships a mock z/OS FTP/JES server for testing
   (`cd harness && pnpm mock`).
-* UI stack is **React 18 + Redux Toolkit + React Router 6** with plain-CSS components (the
-  abandoned react-desktop was removed). TypeScript is being adopted incrementally
-  (`allowJs`, so `.js` and `.ts` coexist). All modernization phases are complete — see the
+* UI stack is **React 19.3 + Redux Toolkit + React Router 8** with plain-CSS components (the
+  abandoned react-desktop was removed). The app and Electron main process are TypeScript.
+  All modernization phases are complete — see the
   [modernization epic](https://github.com/bushidocodes/keypunch-old/issues/20).
 
 ## Running / troubleshooting
@@ -60,13 +60,13 @@ Common errors from invoking Electron by hand:
 
 | Dialog | Cause | Fix |
 |--------|-------|-----|
-| `Unable to find Electron app at …` / `Cannot find module '<repo path>'` | `electron .` with no build present (`out/main/main.js` missing) | Use `pnpm dev`, or `pnpm start` (which builds, then previews) |
+| `Unable to find Electron app at …` / `Cannot find module '<repo path>'` | `electron .` with no build present (`out/main/main.cjs` missing) | Use `pnpm dev`, or `pnpm start` (which builds, then previews) |
 | `Cannot find module '…console.log(process.versions.chrome)'` (or any expression) | Electron has **no** `-e`/`--eval` flag like Node, so the string is treated as the app path | Don't eval through Electron — see *Checking versions* below |
 
 **Checking versions**
-* Electron: `pnpm exec electron --version` → `v42.x` (Electron 42 ships Chromium ~136 / Node ~22).
+* Electron: `pnpm exec electron --version` → `v43.x` (Electron 43 ships Chromium 150).
 * Chromium, from the running app: **View → Toggle Developer Tools**, then run
-  `navigator.userAgent` in the console (shows `Chrome/136…`).
+  `navigator.userAgent` in the console (shows `Chrome/150…`).
 * `process` is intentionally **absent from the renderer** — that's `contextIsolation` (the
   secure model) working as designed. Renderer code reaches Node/main only through the
   `window.keypunch` preload bridge, never `process` or `require`.
@@ -98,7 +98,7 @@ $ pnpm package -- --[option]
 
 ```bash
 pnpm lint           # Biome check over app/ + electron/ + harness/
-pnpm typecheck      # tsc --noEmit (TypeScript; .js still allowed via allowJs)
+pnpm typecheck      # tsc --noEmit
 ```
 
 The [verification harness](harness/) (pnpm workspace package, runs on modern Node) holds the
@@ -116,7 +116,7 @@ CI (`.github/workflows/ci.yml`) runs all of these on every push/PR: **lint**, **
 ## Built with
 * [electron-vite](https://electron-vite.org/) + [Vite](https://vite.dev/) + [TypeScript](https://www.typescriptlang.org/)
 * [Electron](https://www.electronjs.org/)
-* [React](https://react.dev/) 18
+* [React](https://react.dev/) 19.3
 * [Redux Toolkit](https://redux-toolkit.js.org/) + [React Router](https://reactrouter.com/)
 * [Ace](https://ace.c9.io/) via [react-ace](https://github.com/securingsincity/react-ace)
 * [electron-builder](https://www.electron.build/)

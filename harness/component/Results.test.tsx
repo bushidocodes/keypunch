@@ -9,7 +9,7 @@
 //   • a job with downloaded results shows the AceEditor shim
 //   • Refresh polls the queue from the empty state and from a job list
 
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { readFileSync } from 'fs';
 import { dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
@@ -212,6 +212,19 @@ describe('Results', () => {
       expect(
         screen.getByRole('button', { name: /Delete/i })
       ).toBeInTheDocument();
+    });
+
+    it('asks to delete the job from the mainframe job entry subsystem', async () => {
+      renderResults({ jobs: { [JOB_ALPHA.jobID]: JOB_ALPHA } });
+      fireEvent.click(screen.getByRole('button', { name: /Delete/i }));
+      await waitFor(() => {
+        expect(window.keypunch.confirm).toHaveBeenCalledWith(
+          expect.objectContaining({
+            message:
+              "Are you sure that you want to delete JOB00001 from the mainframe's job entry subsystem? This is irreversible.",
+          })
+        );
+      });
     });
 
     it('renders a Download button only for jobs with spool files', () => {

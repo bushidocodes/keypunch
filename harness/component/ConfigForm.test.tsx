@@ -147,6 +147,30 @@ describe('ConfigForm', () => {
         screen.queryByText(/requires TLS-enabled z\/OS FTP server/i)
       ).not.toBeInTheDocument();
     });
+
+    it('warns that the password is cleartext until FTPS is checked', () => {
+      renderWithStore(<ConfigForm />);
+      expect(
+        screen.getByText(/cleartext until FTPS is checked/i)
+      ).toBeInTheDocument();
+    });
+
+    it('hides the cleartext warning once FTPS is checked', () => {
+      const store = createTestStore({
+        config: {
+          ftpsEnabled: true,
+          hostName: '',
+          ftpPort: '21',
+          ftpUserName: '',
+          ftpPassword: '',
+          ftpsAllowUnauthorized: false,
+        },
+      });
+      renderWithStore(<ConfigForm />, { store });
+      expect(
+        screen.queryByText(/cleartext until FTPS is checked/i)
+      ).not.toBeInTheDocument();
+    });
   });
 
   describe('private CA checkbox', () => {

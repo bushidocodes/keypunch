@@ -78,19 +78,21 @@ class JES {
 
   async disconnect(): Promise<void> {
     store.dispatch(setIsDisconnecting(true));
+    let disconnected = false;
     try {
       await bridge().disconnect();
+      disconnected = true;
     } catch (err) {
       this._errorLookup(err);
     }
-    // Clear all indicators (mirrors the original behaviour).
+    // Other lights clear. DISC stays on after a successful disconnect.
     store.dispatch(setIsConnected(false));
     store.dispatch(setIsConnecting(false));
     store.dispatch(setIsSubmitted(false));
     store.dispatch(setIsSubmitting(false));
     store.dispatch(setIsRetrieved(false));
     store.dispatch(setIsRetrieving(false));
-    store.dispatch(setIsDisconnected(false));
+    store.dispatch(setIsDisconnected(disconnected));
     store.dispatch(setIsDisconnecting(false));
   }
 

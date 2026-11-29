@@ -126,44 +126,81 @@ export function parseDatasets(results: string[] | null | undefined): Dataset[] {
     throw new Error('Unable to list datasets.');
   }
   const rows = results.slice(1); // drop the header row
-  return rows.map((dataset) => {
-    const datasetSplit = dataset.trim().split(/ +/);
-    // Destructuring defaults cover short/ragged rows (mirrors parseMembers' `|| ''`).
-    const [
-      volume = '',
-      unit = '',
-      referred = '',
-      ext = '',
-      used = '',
-      recfm = '',
-      lrecl = '',
-      blksz = '',
-      dsorg = '',
-      dsname = '',
-    ] = datasetSplit;
+  return rows.map(datasetFromRow);
+}
+
+// A migrated or VSAM catalog row keeps the dataset name, but the volume
+// marker replaces the usual ten columns, so a positional split lands the
+// name in an earlier field. The member walk and the tree both use this.
+function relocatedDatasetName(columns: string[]): string | null {
+  const head = columns[0] ?? '';
+  if (!/^migrated$/i.test(head) && head !== '*VSAM*') return null;
+  const last = columns.length > 1 ? (columns[columns.length - 1] ?? '') : '';
+  return last === head ? '' : last;
+}
+
+function datasetFromRow(row: string): Dataset {
+  const columns = row.trim().split(/ +/);
+  const relocated = relocatedDatasetName(columns);
+  if (relocated !== null) {
+    const volume = columns[0] ?? '';
     return {
-      name: dsname,
+      name: relocated,
       toggled: false,
       children: [],
       attributes: {
         volume,
-        unit,
-        referred,
-        ext,
-        used,
-        recfm,
-        lrecl,
-        blksz,
-        dsorg,
-        dsname,
+        unit: '',
+        referred: '',
+        ext: '',
+        used: '',
+        recfm: '',
+        lrecl: '',
+        blksz: '',
+        dsorg: '',
+        dsname: relocated,
       },
     };
-  });
+  }
+  // Destructuring defaults cover short/ragged rows (mirrors parseMembers' `|| ''`).
+  const [
+    volume = '',
+    unit = '',
+    referred = '',
+    ext = '',
+    used = '',
+    recfm = '',
+    lrecl = '',
+    blksz = '',
+    dsorg = '',
+    dsname = '',
+  ] = columns;
+  return {
+    name: dsname,
+    toggled: false,
+    children: [],
+    attributes: {
+      volume,
+      unit,
+      referred,
+      ext,
+      used,
+      recfm,
+      lrecl,
+      blksz,
+      dsorg,
+      dsname,
+    },
+  };
 }
 
 // Parse the output of `LIST ''` inside a partitioned dataset into an array of
 // member child-nodes belonging to `dsname`. The first row is a header and is
 // discarded. Missing columns default to '' exactly as the original did.
+// The Changed column is a date, or a date plus a time. A time is its own
+// whitespace token and would otherwise shift Size, Init, Mod, and Id.
+const CHANGED_TIME = /^\d{1,2}:\d{2}(?::\d{2})?$/;
+
 export function parseMembers(
   results: string[] | null | undefined,
   dsname: string
@@ -174,12 +211,19 @@ export function parseMembers(
     const name = memberSplit[0] || '';
     const vvmm = memberSplit[1] || '';
     const created = memberSplit[2] || '';
-    const changed = memberSplit[3] || '';
-    const size = memberSplit[4] || '';
-    const init = memberSplit[5] || '';
-    const mod = memberSplit[6] || '';
-    const id = memberSplit[7] || '';
-    const dsorg = memberSplit[8] || '';
+    let cursor = 3;
+    let changed = memberSplit[cursor] || '';
+    cursor += 1;
+    const maybeTime = memberSplit[cursor] || '';
+    if (CHANGED_TIME.test(maybeTime)) {
+      changed = `${changed} ${maybeTime}`;
+      cursor += 1;
+    }
+    const size = memberSplit[cursor] || '';
+    const init = memberSplit[cursor + 1] || '';
+    const mod = memberSplit[cursor + 2] || '';
+    const id = memberSplit[cursor + 3] || '';
+    const dsorg = memberSplit[cursor + 4] || '';
     return {
       name,
       attributes: {

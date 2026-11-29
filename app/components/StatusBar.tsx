@@ -7,7 +7,6 @@ import Indicator from './Indicator';
 
 function mapStateToProps(state: RootState) {
   return {
-    currentStep: state.results.currentStep,
     isConnected: state.results.isConnected,
     isConnecting: state.results.isConnecting,
     isSubmitted: state.results.isSubmitted,
@@ -100,7 +99,9 @@ function StatusBar(props: Props) {
       </button>
 
       {props.errorMessage && (
-        <span className="status-bar-error">{props.errorMessage}</span>
+        <span className="status-bar-error" title={props.errorMessage}>
+          {props.errorMessage}
+        </span>
       )}
     </div>
   );
