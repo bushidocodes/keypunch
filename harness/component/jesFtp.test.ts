@@ -7,7 +7,9 @@
 // sets it on failure (PR #60 — "Clear JES error message on successful ops").
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { refreshJobs } from '../../app/actions/jobs';
 import { setErrorMessage } from '../../app/actions/results';
+import { parseJobs } from '../../app/utils/jesParse';
 
 // Build a controlled Redux store that jesFtp.ts's `import { store }` resolves
 // to. vi.mock is hoisted before static imports, so the mocked store is in
@@ -178,6 +180,67 @@ describe('jesFtp — errorMessage set on failure', () => {
     );
     await jes.retrieveMember('IBMUSER.SOURCE', 'MISSING');
     expect(errorMessage()).toMatch(/JES error:/);
+  });
+});
+
+// Submit and delete used to return without reloading the queue, so Results
+// kept showing the list from its mount-time poll.
+const HELD_JOB = 'IBMUSER JOB00045 OUTPUT 3 Spool Files';
+const SUBMITTED_JOB = 'IBMUSER JOB00100 OUTPUT 1 Spool Files';
+
+describe('jesFtp — submit and delete refresh the job list', () => {
+  beforeEach(() => {
+    store.dispatch(refreshJobs(parseJobs([HELD_JOB])));
+  });
+
+  it('submitJob() polls the queue and stores the new job id', async () => {
+    vi.mocked(window.keypunch.jes.pollJobs).mockResolvedValue([
+      HELD_JOB,
+      SUBMITTED_JOB,
+    ]);
+
+    await jes.submitJob('//IBMUSER JOB\n// EXEC PGM=IEFBR14\n');
+
+    expect(window.keypunch.jes.submitJob).toHaveBeenCalledTimes(1);
+    expect(window.keypunch.jes.pollJobs).toHaveBeenCalledTimes(1);
+    expect(Object.keys(store.getState().jobs).sort()).toEqual([
+      'JOB00045',
+      'JOB00100',
+    ]);
+  });
+
+  it('deleteJob() polls the queue and drops the deleted job', async () => {
+    vi.mocked(window.keypunch.jes.pollJobs).mockResolvedValue([SUBMITTED_JOB]);
+
+    await jes.deleteJob('JOB00045');
+
+    expect(window.keypunch.jes.deleteJob).toHaveBeenCalledTimes(1);
+    expect(window.keypunch.jes.pollJobs).toHaveBeenCalledTimes(1);
+    expect(Object.keys(store.getState().jobs)).toEqual(['JOB00100']);
+  });
+
+  it('submitJob() leaves the list unchanged when submit fails', async () => {
+    vi.mocked(window.keypunch.jes.submitJob).mockRejectedValueOnce(
+      new Error('not connected')
+    );
+    vi.mocked(window.keypunch.jes.pollJobs).mockResolvedValue([SUBMITTED_JOB]);
+
+    await jes.submitJob('//JCL');
+
+    expect(window.keypunch.jes.pollJobs).not.toHaveBeenCalled();
+    expect(Object.keys(store.getState().jobs)).toEqual(['JOB00045']);
+  });
+
+  it('deleteJob() leaves the list unchanged when delete fails', async () => {
+    vi.mocked(window.keypunch.jes.deleteJob).mockRejectedValueOnce(
+      new Error('job not found')
+    );
+    vi.mocked(window.keypunch.jes.pollJobs).mockResolvedValue([SUBMITTED_JOB]);
+
+    await jes.deleteJob('JOB00045');
+
+    expect(window.keypunch.jes.pollJobs).not.toHaveBeenCalled();
+    expect(Object.keys(store.getState().jobs)).toEqual(['JOB00045']);
   });
 });
 

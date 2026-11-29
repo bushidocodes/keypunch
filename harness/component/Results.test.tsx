@@ -7,6 +7,7 @@
 //   • the first job is auto-selected and its properties shown
 //   • clicking a different job ID shows that job's properties
 //   • a job with downloaded results shows the AceEditor shim
+//   • Refresh polls the queue from the empty state and from a job list
 
 import { fireEvent, screen } from '@testing-library/react';
 import { readFileSync } from 'fs';
@@ -14,6 +15,7 @@ import { dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { describe, expect, it, vi } from 'vitest';
 import Results from '../../app/components/Results';
+import { pollJobStatus } from '../../app/utils/jesFtp';
 import {
   createTestStore,
   type PreloadedTestState,
@@ -225,6 +227,22 @@ describe('Results', () => {
       expect(
         screen.queryByRole('button', { name: /Download/i })
       ).not.toBeInTheDocument();
+    });
+  });
+
+  describe('refresh', () => {
+    it('polls the queue when Refresh is clicked on an empty list', () => {
+      renderResults();
+      vi.mocked(pollJobStatus).mockClear();
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+      expect(pollJobStatus).toHaveBeenCalledTimes(1);
+    });
+
+    it('polls the queue when Refresh is clicked with jobs listed', () => {
+      renderResults({ jobs: { [JOB_ALPHA.jobID]: JOB_ALPHA } });
+      vi.mocked(pollJobStatus).mockClear();
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+      expect(pollJobStatus).toHaveBeenCalledTimes(1);
     });
   });
 

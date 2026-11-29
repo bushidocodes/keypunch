@@ -123,6 +123,8 @@ class JES {
       store.dispatch(setIsSubmitting(false));
       store.dispatch(setIsRetrieving(false));
       store.dispatch(setErrorMessage(''));
+      // Results polls only on mount; reload so the list matches the server.
+      await this.pollJobStatus();
     } catch (err) {
       this._errorLookup(err);
     }
@@ -136,6 +138,8 @@ class JES {
       store.dispatch(setIsSubmitting(false));
       store.dispatch(setIsRetrieving(false));
       store.dispatch(setErrorMessage(''));
+      // Results polls only on mount; reload so the list matches the server.
+      await this.pollJobStatus();
     } catch (err) {
       this._errorLookup(err);
     }
