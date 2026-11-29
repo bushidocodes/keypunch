@@ -12,6 +12,7 @@
       "electron/**",
       "harness/**",
       "electron.vite.config.ts",
+      "scripts/**",
       "biome.json",
       "package.json",
       "tsconfig.json",
