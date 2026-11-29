@@ -96,20 +96,12 @@ This triggers the packaging workflow automatically. Monitor progress at:
 
 ## Dependency notes
 
-### `electron-vite` beta pin
+### `electron-vite` 6
 
-`electron-vite` is pinned to `^6.0.0-beta.1` (pre-release) rather than the
-`latest` dist-tag (`5.0.0`). This is intentional:
-
-- The project uses **Vite 8** (`vite ^8.0.16`).
-- `electron-vite@5` only supports `vite ^5 || ^6 || ^7` — Vite 8 is not in its
-  peer-dependency range and `npm install` will refuse the combination.
-- `electron-vite@6.0.0-beta.1` extended the peer range to `^6 || ^7 || ^8`.
-
-Until an `electron-vite` v6 stable release ships, the beta is the only
-published version that supports Vite 8. Watch
-[`electron-vite` releases](https://github.com/alex8088/electron-vite/releases)
-and upgrade when a stable v6 appears.
+The project uses **Vite 8** (`vite ^8.3.8`). `electron-vite` 5 only accepts
+Vite 5–7, so this repo depends on **electron-vite 6.0.0**, whose peer range
+includes Vite 8. The main-process build emits `out/main/main.cjs`. FTP/JES
+traffic uses `basic-ftp`.
 
 ## CI overview
 

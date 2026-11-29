@@ -100,6 +100,11 @@ function ConfigForm(props: Props) {
         value={props.ftpPassword}
         onChange={(evt) => props.setFtpPassword(evt.target.value)}
       />
+      {!props.ftpsEnabled && (
+        <span className="config-hint">
+          Password is sent in cleartext until FTPS is checked.
+        </span>
+      )}
       <label className="config-label" style={{ color: labelColor }}>
         Use FTPS (TLS)
       </label>

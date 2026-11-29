@@ -30,7 +30,7 @@ z/OS FTP/JES server plus unit, integration, and Playwright GUI-e2e tests. All of
 cd harness
 # deps are installed by the root `pnpm install` (harness is a workspace package)
 pnpm typecheck     # tsc --noEmit over the harness (+ the app modules it imports)
-pnpm test          # vitest: unit + integration + component (125 tests)
+pnpm test          # vitest: unit + integration + component (167 tests)
 
 # GUI e2e — requires the app to be built first (repo root: pnpm build):
 pnpm e2e           # Playwright _electron: render + secure-model + core journey
@@ -45,11 +45,11 @@ For a hands-on pass, drive the real app against the mock:
 1. Install deps and build: from the repo root, `pnpm install && pnpm build`.
 2. Start the mock server: `cd harness && pnpm mock` (prints the host/port to use).
 3. Launch the app: from the repo root, `pnpm start` (or `cd harness && pnpm smoke` for a boot-only check).
-4. Walk the core journey (reseed = restart `npm run mock` for a clean queue):
+4. Walk the core journey (reseed = restart `pnpm mock` for a clean queue):
    - [ ] **App launches**, main window visible, no errors in the dev console.
    - [ ] **Editor**: type some JCL/source; switch panes and back — content persists.
    - [ ] **Config**: enter `host=127.0.0.1  port=2121  user=IBMUSER  password=anything`.
    - [ ] **Results**: the seeded queue (`JOB00045`, `JOB00046`) renders; retrieve `JOB00045`'s output → spool output renders.
    - [ ] **Submit** ("LOAD" easy button): submit a job → it lands on the mock (`JOB00100`).
    - [ ] **Explorer**: `IBMUSER.SOURCE` / `IBMUSER.JCL` render as a tree; open member `HELLO` → its COBOL source loads into the editor.
-   - [ ] **Disconnect** → status indicators clear.
+   - [ ] **Disconnect** → CONN, SENT, and RETR clear, and DISC stays lit.

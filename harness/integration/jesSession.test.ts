@@ -12,6 +12,7 @@ import {
   it,
 } from 'vitest';
 import type { FtpConfig } from '../../app/keypunch';
+import { parseDatasets } from '../../app/utils/jesParse';
 import { JES } from '../../electron/jes';
 import { createMockJesServer } from '../mock-server';
 
@@ -105,6 +106,32 @@ describe('JES FTP session', () => {
 
     await expect(jes.listMembers(cfg(), 'IBMUSER.DENIED')).rejects.toThrow(
       /Permission denied/
+    );
+  });
+
+  it('walks members under the name parseDatasets gives migrated and VSAM rows', async () => {
+    const state = srv.state();
+    state.datasets.push('Migrated IBMUSER.MIGRAT');
+    state.datasets.push('*VSAM* IBMUSER.VSAM.CLUSTER');
+    const listed = await jes.listDatasetsWithMembers(cfg());
+    const names = parseDatasets(listed.datasetRows)
+      .map((dataset) => dataset.attributes.dsname)
+      .filter((name) => name.length > 0);
+    expect(names).toEqual(
+      expect.arrayContaining([
+        'IBMUSER.SOURCE',
+        'IBMUSER.JCL',
+        'IBMUSER.MIGRAT',
+        'IBMUSER.VSAM.CLUSTER',
+      ])
+    );
+    expect(Object.keys(listed.memberRowsByDs)).toEqual(
+      expect.arrayContaining(names)
+    );
+    expect(listed.memberRowsByDs['IBMUSER.MIGRAT']).toEqual([]);
+    expect(listed.memberRowsByDs['IBMUSER.VSAM.CLUSTER']).toEqual([]);
+    expect(listed.memberRowsByDs['IBMUSER.SOURCE']?.join('\n')).toContain(
+      'HELLO'
     );
   });
 });

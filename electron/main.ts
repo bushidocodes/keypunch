@@ -39,7 +39,7 @@ const jes = new JES();
 function registerIpc(): void {
   // Serial queue — ensures only one FTP operation runs at a time.
   // Concurrent IPC calls queue behind the current operation instead of
-  // interleaving their commands on the shared PromiseFtp connection.
+  // interleaving their commands on the shared FTP connection.
   // Each fn runs after the previous one completes (or fails — errors in one
   // operation do not block the queue from draining).
   let _ftpQueue: Promise<unknown> = Promise.resolve();

@@ -84,6 +84,21 @@ describe('parseDatasets', () => {
   it('throws when nothing came back', () => {
     expect(() => parseDatasets([])).toThrow(/Unable to list datasets/);
   });
+
+  it('keeps the dataset name on migrated and *VSAM* rows', () => {
+    const datasets = parseDatasets([
+      'Volume Unit Referred Ext Used Recfm Lrecl BlkSz Dsorg Dsname',
+      'Migrated IBMUSER.MIGRAT',
+      '*VSAM* IBMUSER.VSAM.CLUSTER',
+    ]);
+    expect(datasets.map((dataset) => dataset.attributes.dsname)).toEqual([
+      'IBMUSER.MIGRAT',
+      'IBMUSER.VSAM.CLUSTER',
+    ]);
+    expect(datasets[0]?.name).toBe('IBMUSER.MIGRAT');
+    expect(datasets[0]?.attributes.volume).toBe('Migrated');
+    expect(datasets[1]?.attributes.volume).toBe('*VSAM*');
+  });
 });
 
 describe('parseMembers', () => {
@@ -113,5 +128,30 @@ describe('parseMembers', () => {
   it('returns an empty array for an empty/headers-only listing', () => {
     expect(parseMembers([], 'IBMUSER.JCL')).toEqual([]);
     expect(parseMembers([' Name VV.MM Created'], 'IBMUSER.JCL')).toEqual([]);
+  });
+
+  it('keeps later columns aligned when Changed includes a time', () => {
+    const members = parseMembers(
+      [
+        ' Name VV.MM Created Changed Size Init Mod Id',
+        'HELLO 01.01 2017/01/01 2017/01/02 10:15 20 20 0 IBMUSER',
+        'COBOL1 01.00 2017/01/01 2017/01/01 09:08:07 50 40 2 IBMUSER',
+      ],
+      'IBMUSER.SOURCE'
+    );
+    expect(members[0]?.attributes).toMatchObject({
+      changed: '2017/01/02 10:15',
+      size: '20',
+      init: '20',
+      mod: '0',
+      id: 'IBMUSER',
+    });
+    expect(members[1]?.attributes).toMatchObject({
+      changed: '2017/01/01 09:08:07',
+      size: '50',
+      init: '40',
+      mod: '2',
+      id: 'IBMUSER',
+    });
   });
 });

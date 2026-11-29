@@ -14,9 +14,6 @@ export const SET_FTPS_ALLOW_UNAUTHORIZED =
 export const SET_THEME_DARK = 'SET_THEME_DARK' as const;
 export const SET_THEME_LIGHT = 'SET_THEME_LIGHT' as const;
 
-export const SET_RESULTS_CONTENT = 'SET_RESULTS_CONTENT' as const;
-export const SET_JOB_STATUS = 'SET_JOB_STATUS' as const;
-export const SET_CURRENT_STEP = 'SET_CURRENT_STEP' as const;
 export const SET_IS_CONNECTED = 'SET_IS_CONNECTED' as const;
 export const SET_IS_CONNECTING = 'SET_IS_CONNECTING' as const;
 export const SET_IS_RETRIEVED = 'SET_IS_RETRIEVED' as const;

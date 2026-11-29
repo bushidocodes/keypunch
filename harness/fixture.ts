@@ -61,10 +61,11 @@ export function makeFixture(): Fixture {
 
     // --- Members per dataset (header dropped) ---------------------------
     // columns: name vvmm created changed size init mod id
+    // Changed may be a date plus a time; the time is its own token.
     memberHeader: ' Name     VV.MM  Created    Changed    Size  Init  Mod  Id',
     members: {
       'IBMUSER.SOURCE': [
-        'HELLO    01.01  2017/01/01 2017/01/02 20    20    0    IBMUSER',
+        'HELLO    01.01  2017/01/01 2017/01/02 10:15 20    20    0    IBMUSER',
         'COBOL1   01.00  2017/01/01 2017/01/01 50    50    0    IBMUSER',
       ],
       'IBMUSER.JCL': [],

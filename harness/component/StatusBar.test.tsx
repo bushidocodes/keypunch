@@ -144,6 +144,15 @@ describe('StatusBar', () => {
     });
   });
 
+  describe('error message', () => {
+    it('puts the full message on title so a truncated error can be read', () => {
+      const message =
+        'JES error: 550 TLS handshake failed: certificate has expired';
+      renderStatusBar({ errorMessage: message });
+      expect(screen.getByText(message)).toHaveAttribute('title', message);
+    });
+  });
+
   describe('LOAD button', () => {
     it('renders the LOAD button', () => {
       renderStatusBar();
