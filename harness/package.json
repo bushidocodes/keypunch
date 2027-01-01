@@ -13,17 +13,17 @@
     "e2e": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.66.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.13",
-    "jsdom": "^31.0.1",
+    "@testing-library/user-event": "^14.6.15",
+    "jsdom": "^31.3.0",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.1"
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "basic-ftp": "^6.2.4"
